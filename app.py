@@ -14,7 +14,7 @@ HCB_SLUG = os.getenv("HCB_ORG_SLUG", "creek-commanders-robotics")
 HCB_API = "https://hcb.hackclub.com/api/v3"
 HCB_URL = f"https://hcb.hackclub.com/{HCB_SLUG}"
 DONATE_URL = f"https://hcb.hackclub.com/donations/start/{HCB_SLUG}"
-GOAL = float(os.getenv("FUNDRAISING_GOAL", "10000"))
+GOAL = float(os.getenv("FUNDRAISING_GOAL", "20000"))
 CACHE_SECONDS = int(os.getenv("CACHE_SECONDS", "300"))
 _cache, _lock = {"at": 0, "data": None}, Lock()
 

@@ -18,7 +18,7 @@ async function refreshFinance(){
   const donations=data.recent_donations||[];
   document.getElementById("recent").innerHTML=donations.length?donations.map(x=>`<div class="recent-row"><span>${esc(x.memo)} · ${x.date?new Date(x.date).toLocaleDateString():"Date n/a"}</span><b>${money(x.amount)}</b></div>`).join(""):'<p class="empty">No completed donation entries found in the returned data.</p>';
   document.getElementById("updated").textContent=`Updated ${new Date(data.updated_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}`;
-  status.textContent="Live connection to HCB transparency data";
+  status.textContent="Connected to the HCB ledger";
  }catch(e){
   status.textContent="HCB connection unavailable";
   document.getElementById("raised").textContent="Unavailable";
@@ -32,3 +32,30 @@ menu.addEventListener("click",()=>{const open=nav.classList.toggle("open");menu.
 nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{nav.classList.remove("open");menu.setAttribute("aria-expanded","false");}));
 document.getElementById("year").textContent=new Date().getFullYear();
 refreshFinance();setInterval(refreshFinance,5*60*1000);
+
+const marquee=document.querySelector(".card-marquee");
+if(marquee){
+ const track=marquee.querySelector(".card-track");
+ const items=[...track.children];
+ const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
+ const fill=()=>{
+  if(!items.length||reduce.matches)return;
+  track.replaceChildren(...items.map(node=>node.cloneNode(true)));
+  let guard=0;
+  while(track.scrollWidth<marquee.clientWidth&&guard<12){
+   items.forEach(node=>track.appendChild(node.cloneNode(true)));
+   guard++;
+  }
+  [...track.children].forEach(node=>track.appendChild(node.cloneNode(true)));
+  [...track.children].forEach((node,index)=>{
+   if(index<items.length)return;
+   node.setAttribute("aria-hidden","true");
+   node.querySelectorAll("img").forEach(img=>{img.alt="";});
+  });
+  const half=track.scrollWidth/2;
+  track.style.animationDuration=`${Math.max(20,half/70)}s`;
+ };
+ if(document.readyState==="complete")fill();
+ else window.addEventListener("load",fill);
+ window.addEventListener("resize",fill);
+}

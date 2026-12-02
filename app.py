@@ -1,14 +1,70 @@
-import os, time
+import os, shutil, time
 from collections import defaultdict
 from datetime import datetime, timezone
+from pathlib import Path
 from threading import Lock
 
 import requests
 from dotenv import load_dotenv
-from flask import Flask, jsonify, render_template
+from flask import Flask, abort, jsonify, render_template, send_from_directory
 
 load_dotenv()
 app = Flask(__name__)
+
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
+COLLECTIONS = ("cards", "gallery")
+
+def data_root():
+    configured = os.getenv("RAILWAY_VOLUME_MOUNT_PATH") or os.getenv("DATA_DIR")
+    if configured:
+        return Path(configured)
+    return Path(app.root_path) / "data"
+
+def safe_image_name(name):
+    if not name or "/" in name or "\\" in name or name.startswith("."):
+        return None
+    path = Path(name)
+    if path.name != name or path.suffix.lower() not in IMAGE_EXTS:
+        return None
+    return path.name
+
+def ensure_collections():
+    """Keep cards and gallery on the Railway volume so a new build does not wipe them."""
+    root = data_root()
+    for name in COLLECTIONS:
+        dest = root / name
+        try:
+            dest.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            app.logger.exception("Could not create %s", dest)
+            continue
+        src = Path(app.static_folder) / "images" / name
+        if not src.is_dir():
+            continue
+        for path in src.iterdir():
+            if not path.is_file() or path.name.startswith("."):
+                continue
+            if path.suffix.lower() not in IMAGE_EXTS:
+                continue
+            target = dest / path.name
+            if target.exists():
+                continue
+            try:
+                shutil.copy2(path, target)
+            except OSError:
+                app.logger.exception("Could not copy %s", path)
+
+def list_images(collection):
+    folder = data_root() / collection
+    if not folder.is_dir():
+        return []
+    names = []
+    for path in folder.iterdir():
+        if path.is_file() and safe_image_name(path.name):
+            names.append(path.name)
+    return sorted(names, key=str.lower)
+
+ensure_collections()
 
 HCB_SLUG = os.getenv("HCB_ORG_SLUG", "creek-commanders-robotics")
 HCB_API = "https://hcb.hackclub.com/api/v3"
@@ -115,9 +171,225 @@ def cached_finances():
         _cache.update(at=now, data=data)
         return data
 
+# Official events only. 99 is offseason and 100 is preseason.
+OFFICIAL_EVENT_TYPES = {0, 1, 2, 3, 4, 5, 6, 7}
+PLAYOFF_LEVELS = {"ef", "qf", "sf", "f"}
+TBA_API = "https://www.thebluealliance.com/api/v3"
+_tba_cache, _tba_lock = {"at": 0, "data": None}, Lock()
+_tba_missing_logged = False
+
+def team_key():
+    key = os.getenv("TBA_TEAM_KEY", "frc9605").strip()
+    return key or "frc9605"
+
+def tba_team_url():
+    number = team_key().removeprefix("frc")
+    return f"https://www.thebluealliance.com/team/{number}"
+
+def tba_get(session, path):
+    response = session.get(TBA_API + path, timeout=20)
+    response.raise_for_status()
+    return response.json()
+
+def match_side(match, team):
+    alliances = match.get("alliances") or {}
+    for color in ("red", "blue"):
+        block = alliances.get(color) or {}
+        if team in (block.get("team_keys") or []):
+            return color, block
+    return None, None
+
+def match_played(match):
+    """A match counts once both alliances have a real score and a winner or a tie."""
+    alliances = match.get("alliances") or {}
+    scores = []
+    for color in ("red", "blue"):
+        score = (alliances.get(color) or {}).get("score")
+        if not isinstance(score, (int, float)) or score < 0:
+            return False
+        scores.append(score)
+    winner = match.get("winning_alliance") or ""
+    if winner not in ("", "red", "blue"):
+        return False
+    if winner == "" and scores[0] != scores[1]:
+        return False
+    return True
+
+def counted_match(match, team, official_keys):
+    """Leave out surrogates, unplayed matches, and offseason or preseason events."""
+    if not isinstance(match, dict):
+        return None
+    event_key = match.get("event_key")
+    if event_key not in official_keys or not match_played(match):
+        return None
+    color, block = match_side(match, team)
+    if not block or team in (block.get("surrogate_team_keys") or []):
+        return None
+    winner = match.get("winning_alliance") or ""
+    if team in (block.get("dq_team_keys") or []):
+        result = "loss"
+    elif winner == "":
+        result = "tie"
+    elif winner == color:
+        result = "win"
+    else:
+        result = "loss"
+    others = []
+    for side in ("red", "blue"):
+        for key in ((match.get("alliances") or {}).get(side) or {}).get("team_keys") or []:
+            if key != team:
+                others.append(key)
+    return {
+        "result": result,
+        "level": match.get("comp_level") or "",
+        "event_key": event_key,
+        "time": match.get("actual_time") or match.get("time") or 0,
+        "key": match.get("key") or "",
+        "teams": others,
+    }
+
+def tally(rows):
+    wins = sum(1 for row in rows if row["result"] == "win")
+    losses = sum(1 for row in rows if row["result"] == "loss")
+    ties = sum(1 for row in rows if row["result"] == "tie")
+    return wins, losses, ties
+
+def rate_text(wins, losses, ties):
+    record = f"{wins}-{losses}-{ties}"
+    played = wins + losses + ties
+    if played == 0:
+        return "—", record
+    text = f"{(100 * wins) / played:.1f}"
+    if text.endswith(".0"):
+        text = text[:-2]
+    return text + "%", record
+
+def longest_win_streak(rows):
+    best = current = 0
+    ordered = sorted(rows, key=lambda row: (row["time"] or 0, row["key"]))
+    for row in ordered:
+        if row["result"] == "win":
+            current += 1
+            best = max(best, current)
+        else:
+            current = 0
+    return best
+
+def pack_rate(rows):
+    wins, losses, ties = tally(rows)
+    rate, record = rate_text(wins, losses, ties)
+    return {"rate": rate, "record": record, "wins": wins, "losses": losses, "ties": ties}
+
+def summarize_matches(matches, official_keys, team):
+    rows = []
+    for match in matches:
+        row = counted_match(match, team, official_keys)
+        if row and row["level"] in {"qm", *PLAYOFF_LEVELS}:
+            rows.append(row)
+    qual = [row for row in rows if row["level"] == "qm"]
+    playoff = [row for row in rows if row["level"] in PLAYOFF_LEVELS]
+    seen = set()
+    events = set()
+    for row in rows:
+        seen.update(row["teams"])
+        events.add(row["event_key"])
+    return {
+        "ok": True,
+        "qual": pack_rate(qual),
+        "playoff": pack_rate(playoff),
+        "overall": pack_rate(rows),
+        "events": len(events),
+        "matches": len(rows),
+        "teams_seen": len(seen),
+        "streak": longest_win_streak(rows),
+        "tba_url": tba_team_url(),
+    }
+
+def build_record():
+    team = team_key()
+    auth = os.getenv("TBA_AUTH_KEY", "").strip()
+    session = requests.Session()
+    session.headers.update({
+        "Accept": "application/json",
+        "User-Agent": "FRC9605-Website/1.0",
+        "X-TBA-Auth-Key": auth,
+    })
+    years = tba_get(session, f"/team/{team}/years_participated")
+    events = tba_get(session, f"/team/{team}/events")
+    if not isinstance(years, list) or not isinstance(events, list):
+        raise ValueError("Unexpected Blue Alliance payload")
+    official = {
+        event.get("key")
+        for event in events
+        if isinstance(event, dict)
+        and event.get("key")
+        and event.get("event_type") in OFFICIAL_EVENT_TYPES
+    }
+    matches = []
+    for year in years:
+        payload = tba_get(session, f"/team/{team}/matches/{int(year)}/simple")
+        if not isinstance(payload, list):
+            raise ValueError("Unexpected Blue Alliance match list")
+        matches.extend(payload)
+    if matches and not official:
+        raise ValueError("Blue Alliance returned matches without official events")
+    return summarize_matches(matches, official, team)
+
+def cached_record():
+    """Return the cached record, or None when the key is missing or TBA fails."""
+    global _tba_missing_logged
+    auth = os.getenv("TBA_AUTH_KEY", "").strip()
+    if not auth:
+        if not _tba_missing_logged:
+            app.logger.warning("TBA_AUTH_KEY is not set; match record is hidden")
+            _tba_missing_logged = True
+        return None
+    now = time.time()
+    with _tba_lock:
+        if _tba_cache["data"] is not None and now - _tba_cache["at"] < CACHE_SECONDS:
+            return _tba_cache["data"]
+        try:
+            data = build_record()
+        except (requests.RequestException, ValueError, TypeError) as exc:
+            app.logger.exception("Blue Alliance record failed")
+            if _tba_cache["data"] is not None:
+                return _tba_cache["data"]
+            app.logger.error("Blue Alliance record unavailable: %s", type(exc).__name__)
+            return None
+        _tba_cache.update(at=now, data=data)
+        return data
+
 @app.get("/")
 def home():
-    return render_template("index.html", hcb_url=HCB_URL, donate_url=DONATE_URL)
+    return render_template(
+        "index.html",
+        hcb_url=HCB_URL,
+        donate_url=DONATE_URL,
+        cards=list_images("cards"),
+        gallery=list_images("gallery"),
+        record=cached_record(),
+        tba_url=tba_team_url(),
+    )
+
+@app.get("/drive/<collection>/<filename>")
+def drive_file(collection, filename):
+    if collection not in COLLECTIONS:
+        abort(404)
+    safe = safe_image_name(filename)
+    folder = data_root() / collection
+    if not safe or not (folder / safe).is_file():
+        abort(404)
+    return send_from_directory(folder, safe)
+
+@app.get("/api/record")
+def record():
+    data = cached_record()
+    if data is None:
+        return jsonify({
+            "error": "The Blue Alliance record is unavailable.",
+            "tba_url": tba_team_url(),
+        }), 503
+    return jsonify(data)
 
 @app.get("/api/finances")
 def finances():

@@ -30,11 +30,22 @@ Open http://127.0.0.1:5000.
 
 ## Branding
 
-Main colors: black `#111111`, orange `#F47B20`. `static/images/team-mark.svg` is a temporary 9605 wordmark, not a FIRST corporate logo. Replace it with the official Team 9605 logo asset once obtained.
+Main colors: black `#111111`, orange `#F47B20`. The mark on the page is `static/images/frc9605.png`.
 
-## Add team photographs
+## Photos and trading cards
 
-Add approved photographs under `static/images/gallery/`. Replace the `.photo-placeholder` elements in `templates/index.html` with `<img>` elements pointing to the files. Get permission before publishing identifiable student photos.
+Card images and team photos live on a Railway volume mounted at `/data`, so a new build does not delete them. The app reads `cards/` and `gallery/` inside that mount (`RAILWAY_VOLUME_MOUNT_PATH`). Locally, with no volume, the same folders are `data/cards/` and `data/gallery/`.
+
+Put image files (jpg, png, webp, gif, avif) in the folder. The home page lists them. Cards scroll across the page. Gallery photos replace the placeholder blocks when that folder has files.
+
+On Railway, from this directory after it is linked:
+
+```bash
+railway volume files upload ./card.png /cards/card.png
+railway volume files upload ./photo.jpg /gallery/photo.jpg
+```
+
+Images committed under `static/images/cards/` or `static/images/gallery/` are copied onto the volume at startup only when that filename is not already there. A file already on the volume is left alone. Get permission before publishing identifiable student photos.
 
 ## Fundraising goal
 
@@ -50,10 +61,20 @@ HCB page: https://hcb.hackclub.com/creek-commanders-robotics
 Donation page: https://hcb.hackclub.com/donations/start/creek-commanders-robotics
 API docs: https://hcb.hackclub.com/docs/api/v3
 
+## Match record
+
+The record section reads The Blue Alliance API v3. Set `TBA_AUTH_KEY` to a read key from https://www.thebluealliance.com/account. `TBA_TEAM_KEY` defaults to `frc9605`. The same variable has to be set on the Railway service or the live page will say the record is unavailable.
+
+Counts use official matches only. Offseason and preseason events are left out. A future event counts only after a match is played. Surrogate matches are left out. A disqualification counts as a loss. A tie is played and is not a win. Win rate is wins divided by matches played. The page does not fill in a record when the API key is missing or the request fails. `/api/record` returns the same numbers.
+
 ## Team facts
 
 Timeline wording is intentionally conservative starter copy. Verify seasons, awards, sponsors, and event dates against the official Team 9605 FIRST profile before publishing:
 https://frc-events.firstinspires.org/team/9605
+
+## Persistent files
+
+The Team9605 service on the Creek Commanders Railway project has a volume mounted at `/data`. Card and gallery images go there. They are not part of the git build.
 
 ## Production
 

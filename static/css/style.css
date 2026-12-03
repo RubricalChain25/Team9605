@@ -44,3 +44,4 @@
 .award-list p{margin:0;color:#666;font-size:13px;line-height:1.6}
 .award-empty{border:1px dashed #cfcbc4;padding:28px;font-size:13px;line-height:1.7;color:#697078}
 @media(max-width:650px){.awards{padding-top:75px;padding-bottom:75px}.award-list article{grid-template-columns:1fr;padding:18px}}
+@media(min-width:1100px){.explain{grid-template-columns:repeat(3,1fr)}}

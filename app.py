@@ -359,6 +359,15 @@ def cached_record():
         _tba_cache.update(at=now, data=data)
         return data
 
+# Newest first. Add the next award at the top of this list.
+AWARDS = [
+    {
+        "year": "2026",
+        "name": "Gracious Professionalism Award",
+        "detail": "UNC Asheville district event, during Rebuilt.",
+    },
+]
+
 @app.get("/")
 def home():
     return render_template(
@@ -369,6 +378,7 @@ def home():
         gallery=list_images("gallery"),
         record=cached_record(),
         tba_url=tba_team_url(),
+        awards=AWARDS,
     )
 
 @app.get("/drive/<collection>/<filename>")

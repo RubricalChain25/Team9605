@@ -6,7 +6,7 @@ from threading import Lock
 
 import requests
 from dotenv import load_dotenv
-from flask import Flask, abort, jsonify, render_template, send_from_directory
+from flask import Flask, abort, jsonify, redirect, render_template, send_from_directory
 
 load_dotenv()
 app = Flask(__name__)
@@ -373,13 +373,16 @@ def home():
     return render_template(
         "index.html",
         hcb_url=HCB_URL,
-        donate_url=DONATE_URL,
         cards=list_images("cards"),
         gallery=list_images("gallery"),
         record=cached_record(),
         tba_url=tba_team_url(),
         awards=AWARDS,
     )
+
+@app.get("/donate")
+def donate():
+    return redirect(DONATE_URL)
 
 @app.get("/drive/<collection>/<filename>")
 def drive_file(collection, filename):

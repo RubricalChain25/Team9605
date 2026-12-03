@@ -15,7 +15,7 @@
 <header class="header">
  <a class="brand" href="#home"><img src="{{ url_for('static', filename='images/frc9605.png') }}" alt="Creek Commanders logo"><span><b>CREEK COMMANDERS</b><small>FIRST ROBOTICS COMPETITION · TEAM 9605</small></span></a>
  <button class="menu" id="menu" aria-expanded="false">Menu</button>
- <nav id="nav"><a href="#about">About</a><a href="#first">FIRST</a><a href="#cards">FRC TCG</a><a href="#gallery">Photos</a><a href="#record">Record</a><a href="#timeline">Seasons</a><a href="#awards">Awards</a><a href="#finances">Finances</a><a href="#sponsors">Sponsors</a><a class="nav-cta" href="{{ donate_url }}" target="_blank" rel="noopener">Donate ↗</a></nav>
+ <nav id="nav"><a href="#about">About</a><a href="#first">FIRST</a><a href="#cards">FRC TCG</a><a href="#gallery">Photos</a><a href="#record">Record</a><a href="#timeline">Seasons</a><a href="#awards">Awards</a><a href="#finances">Finances</a><a href="#sponsors">Sponsors</a><a class="nav-cta" href="{{ url_for('donate') }}" target="_blank" rel="noopener">Donate ↗</a></nav>
 </header>
 <main>
 <section class="hero" id="home">
@@ -23,7 +23,7 @@
   <div class="eyebrow"><i></i> WILKES COUNTY, NORTH CAROLINA · FRC 9605</div>
   <h1>Team <em>9605</em></h1>
   <p>Creek Commanders. We're the robotics team in Wilkes County. We design, build, and program a robot, then play with it at FIRST Robotics Competition events.</p>
-  <div class="actions"><a class="btn orange" href="{{ donate_url }}" target="_blank" rel="noopener">Donate <b>↗</b></a><a class="btn ghost" href="#first">What is FRC <b>↓</b></a></div>
+  <div class="actions"><a class="btn orange" href="{{ url_for('donate') }}" target="_blank" rel="noopener">Donate <b>↗</b></a><a class="btn ghost" href="#first">What is FRC <b>↓</b></a></div>
   <div class="hero-foot"><span>WILKES COUNTY</span><span>ROOKIE YEAR 2024</span></div>
  </div>
  <div class="hero-emblem"><div class="ring ring-a"></div><div class="ring ring-b"></div><img src="{{ url_for('static', filename='images/frc9605.png') }}" alt="" class="hero-mark"><span class="orbit-caption">CREEK COMMANDERS / 9605</span><span class="cross">✳</span></div>
@@ -125,10 +125,10 @@
 
 <section class="finance-section" id="finances"><div class="section finance-inner">
  <div class="kicker light">THE ACCOUNT <span>08 — HACK CLUB BANK</span></div>
- <div class="section-head finance-head"><div><h2>Donations and<br><em>spending.</em></h2><p>Hack Club Bank holds the team account. These numbers come from that public ledger.</p></div><a class="btn outline" href="{{ hcb_url }}" target="_blank" rel="noopener">Open the HCB ledger ↗</a></div>
+ <div class="section-head finance-head"><div><h2>Donations and<br><em>spending.</em></h2><p>Hack Club Bank holds the team account. These numbers come from that public ledger. Hack Club Bank is run by The Hack Foundation, a 501(c)(3) nonprofit, and donations are tax-deductible.</p></div><a class="btn outline" href="{{ hcb_url }}" target="_blank" rel="noopener">Open the HCB ledger ↗</a></div>
  <div class="finance-panel">
   <div class="raised-panel"><small>TOTAL DONATIONS RECORDED</small><strong id="raised">Loading…</strong><div class="goal-row"><span>Fundraising goal</span><b id="goal">—</b></div><div class="progress"><i id="progress"></i></div><div class="progress-row"><b id="percent">—</b><span id="remaining">Loading</span></div></div>
-  <div class="stats"><div><span>Donation entries</span><b id="donationCount">—</b></div><div><span>Account balance</span><b id="balance">—</b></div><div><span>Recorded expenses*</span><b id="expenses">—</b></div><a class="btn orange full" href="{{ donate_url }}" target="_blank" rel="noopener">Donate ↗</a></div>
+  <div class="stats"><div><span>Donation entries</span><b id="donationCount">—</b></div><div><span>Account balance</span><b id="balance">—</b></div><div><span>Recorded expenses*</span><b id="expenses">—</b></div><a class="btn orange full" href="{{ url_for('donate') }}" target="_blank" rel="noopener">Donate ↗</a></div>
  </div>
  <div class="data-foot"><span><i></i><b id="status">Loading</b></span><span id="updated"></span></div>
  <div class="finance-lower"><div><div class="subhead"><h3>Where funds are spent</h3><span>ESTIMATED</span></div><div id="breakdown" class="breakdown"><p>Loading</p></div></div>
@@ -140,11 +140,11 @@
  <div class="kicker">SPONSORS <span>09 — WHO HELPS</span></div>
  <div class="section-head"><h2>West Wilkes<br><em>High School.</em></h2><p>The team's school and sponsor.</p></div>
  <div class="sponsor-grid"><article class="sponsor-feature"><div class="sponsor-monogram">WW</div><div><small>SCHOOL</small><h3>West Wilkes High School</h3><p>Sponsor of Team 9605.</p></div><a href="https://frc-events.firstinspires.org/team/9605" target="_blank" rel="noopener">FIRST profile ↗</a></article>
- <article class="sponsor-ask"><span>DONATIONS</span><h3>The account is public.</h3><p>Parts, event registration, and travel are the usual costs. Donations go through Hack Club Bank, and the transactions stay on the public ledger.</p><a class="inline-link" href="{{ donate_url }}" target="_blank" rel="noopener">Donate ↗</a></article></div>
+ <article class="sponsor-ask"><span>DONATIONS</span><h3>The account is public.</h3><p>Parts, event registration, and travel are the usual costs. Donations go through Hack Club Bank, and the transactions stay on the public ledger.</p><a class="inline-link" href="{{ url_for('donate') }}" target="_blank" rel="noopener">Donate ↗</a></article></div>
 </section>
 
-<section class="cta"><div class="section cta-inner"><div class="cta-mark">9605</div><div><small>HACK CLUB BANK</small><h2>Want to help<br><em>the team?</em></h2><p>Donations go to the Creek Commanders through Hack Club Bank.</p><a class="btn orange" href="{{ donate_url }}" target="_blank" rel="noopener">Donate ↗</a></div></div></section>
+<section class="cta"><div class="section cta-inner"><div class="cta-mark">9605</div><div><small>HACK CLUB BANK</small><h2>Want to help<br><em>the team?</em></h2><p>Donations go to the Creek Commanders through Hack Club Bank.</p><a class="btn orange" href="{{ url_for('donate') }}" target="_blank" rel="noopener">Donate ↗</a></div></div></section>
 </main>
-<footer><div class="footer-top"><a class="brand" href="#home"><img src="{{ url_for('static', filename='images/frc9605.png') }}" alt=""><span><b>CREEK COMMANDERS</b><small>FRC TEAM 9605</small></span></a><div class="footer-links"><a href="#about">About</a><a href="#first">FIRST</a><a href="#cards">FRC TCG</a><a href="#gallery">Photos</a><a href="#record">Record</a><a href="#timeline">Seasons</a><a href="#awards">Awards</a><a href="#finances">Finances</a><a href="#sponsors">Sponsors</a></div><a class="footer-donate" href="{{ donate_url }}" target="_blank" rel="noopener">DONATE ↗</a></div><div class="footer-bottom"><span>© <span id="year"></span> Creek Commanders Robotics · FRC Team 9605 · West Wilkes High School</span><span><a href="https://frc-events.firstinspires.org/team/9605" target="_blank" rel="noopener">FIRST team page ↗</a></span></div></footer>
+<footer><div class="footer-top"><a class="brand" href="#home"><img src="{{ url_for('static', filename='images/frc9605.png') }}" alt=""><span><b>CREEK COMMANDERS</b><small>FRC TEAM 9605</small></span></a><div class="footer-links"><a href="#about">About</a><a href="#first">FIRST</a><a href="#cards">FRC TCG</a><a href="#gallery">Photos</a><a href="#record">Record</a><a href="#timeline">Seasons</a><a href="#awards">Awards</a><a href="#finances">Finances</a><a href="#sponsors">Sponsors</a></div><a class="footer-donate" href="{{ url_for('donate') }}" target="_blank" rel="noopener">DONATE ↗</a></div><div class="footer-bottom"><span>© <span id="year"></span> Creek Commanders Robotics · FRC Team 9605 · West Wilkes High School</span><span><a href="https://frc-events.firstinspires.org/team/9605" target="_blank" rel="noopener">FIRST team page ↗</a></span></div></footer>
 <script src="{{ url_for('static', filename='js/main.js') }}?v=3"></script>
 </body></html>

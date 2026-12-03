@@ -11,18 +11,18 @@ async function refreshFinance(){
   document.getElementById("remaining").textContent=data.remaining>0?`${money(data.remaining)} to goal`:"Goal reached — thank you!";
   document.getElementById("progress").style.width=`${Math.min(data.percent,100)}%`;
   document.getElementById("donationCount").textContent=data.donation_count;
-  document.getElementById("balance").textContent=data.account_balance==null?"Not provided":money(data.account_balance);
+  document.getElementById("balance").textContent=data.account_balance==null?"—":money(data.account_balance);
   document.getElementById("expenses").textContent=money(data.total_expenses);
   const cats=data.expense_breakdown||[],max=Math.max(1,...cats.map(x=>x.amount));
-  document.getElementById("breakdown").innerHTML=cats.length?cats.map(x=>`<div class="bar-row"><span>${esc(x.category)}</span><div class="bar-track"><i style="width:${Math.max(2,x.amount/max*100)}%"></i></div><b>${money(x.amount)}</b></div>`).join(""):'<p class="empty">No signed expense entries were returned. Check the original HCB ledger.</p>';
+  document.getElementById("breakdown").innerHTML=cats.length?cats.map(x=>`<div class="bar-row"><span>${esc(x.category)}</span><div class="bar-track"><i style="width:${Math.max(2,x.amount/max*100)}%"></i></div><b>${money(x.amount)}</b></div>`).join(""):'<p class="empty">No expenses recorded yet.</p>';
   const donations=data.recent_donations||[];
-  document.getElementById("recent").innerHTML=donations.length?donations.map(x=>`<div class="recent-row"><span>${esc(x.memo)} · ${x.date?new Date(x.date).toLocaleDateString():"Date n/a"}</span><b>${money(x.amount)}</b></div>`).join(""):'<p class="empty">No completed donation entries found in the returned data.</p>';
-  document.getElementById("updated").textContent=`Updated ${new Date(data.updated_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}`;
-  status.textContent="Connected to the HCB ledger";
+  document.getElementById("recent").innerHTML=donations.length?donations.map(x=>{const when=x.date?new Date(x.date).toLocaleDateString():"";return `<div class="recent-row"><span>${esc(x.memo)}${when?` · ${when}`:""}</span><b>${money(x.amount)}</b></div>`}).join(""):'<p class="empty">No donations recorded yet.</p>';
+  document.getElementById("updated").textContent="";
+  status.textContent=`Updated ${new Date(data.updated_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}`;
  }catch(e){
-  status.textContent="HCB connection unavailable";
+  status.textContent="Numbers unavailable";
   document.getElementById("raised").textContent="Unavailable";
-  document.getElementById("remaining").textContent="Please check the public HCB ledger directly.";
+  document.getElementById("remaining").textContent="See the Hack Club Bank page.";
   document.getElementById("breakdown").innerHTML=`<p class="empty">${esc(e.message)}</p>`;
   document.getElementById("recent").innerHTML='<p class="empty">Recent activity cannot be loaded right now.</p>';
  }

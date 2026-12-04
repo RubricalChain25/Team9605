@@ -62,7 +62,15 @@ def list_images(collection):
     for path in folder.iterdir():
         if path.is_file() and safe_image_name(path.name):
             names.append(path.name)
-    return sorted(names, key=str.lower)
+    present = set(names)
+    kept = []
+    for name in names:
+        stem, ext = os.path.splitext(name)
+        # The old 75% exports used names like "Team 9605@0.75x.png".
+        if stem.endswith("@0.75x") and f"{stem[:-len('@0.75x')]}{ext}" in present:
+            continue
+        kept.append(name)
+    return sorted(kept, key=str.lower)
 
 def card_rows(names, count=3):
     """Split cards across rows. A card is listed once."""

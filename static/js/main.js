@@ -30,8 +30,34 @@ async function refreshFinance(){
 const menu=document.getElementById("menu"),nav=document.getElementById("nav");
 menu.addEventListener("click",()=>{const open=nav.classList.toggle("open");menu.setAttribute("aria-expanded",String(open));});
 nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{nav.classList.remove("open");menu.setAttribute("aria-expanded","false");}));
+async function refreshRecord(){
+ const grid=document.getElementById("record-grid");
+ const empty=document.getElementById("record-empty");
+ if(!grid)return;
+ try{
+  const res=await fetch("/api/record",{cache:"no-store"}),data=await res.json();
+  if(!res.ok)throw new Error(data.error||"record unavailable");
+  document.getElementById("qual-rate").textContent=data.qual.rate;
+  document.getElementById("qual-record").textContent=data.qual.record;
+  document.getElementById("playoff-rate").textContent=data.playoff.rate;
+  document.getElementById("playoff-record").textContent=data.playoff.record;
+  document.getElementById("overall-rate").textContent=data.overall.rate;
+  document.getElementById("overall-record").textContent=data.overall.record;
+  document.getElementById("event-count").textContent=data.events;
+  document.getElementById("match-count").textContent=data.matches;
+  document.getElementById("teams-seen").textContent=data.teams_seen;
+  document.getElementById("streak").textContent=data.streak;
+  document.getElementById("streak-label").textContent=Number(data.streak)===1?"Match":"Matches";
+  grid.hidden=false;
+  if(empty)empty.hidden=true;
+ }catch(e){
+  grid.hidden=true;
+  if(empty)empty.hidden=false;
+ }
+}
 document.getElementById("year").textContent=new Date().getFullYear();
 refreshFinance();setInterval(refreshFinance,5*60*1000);
+refreshRecord();
 
 const catalogNode=document.getElementById("card-catalog");
 const marquee=document.querySelector(".card-marquee");

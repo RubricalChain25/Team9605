@@ -1,5 +1,6 @@
 import os, shutil, time
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
@@ -7,9 +8,11 @@ from threading import Lock
 import requests
 from dotenv import load_dotenv
 from flask import Flask, abort, jsonify, redirect, render_template, send_from_directory, url_for
+from PIL import Image
 
 load_dotenv()
 app = Flask(__name__)
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 60 * 60 * 24 * 7
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
 COLLECTIONS = ("cards", "gallery")
@@ -184,6 +187,7 @@ OFFICIAL_EVENT_TYPES = {0, 1, 2, 3, 4, 5, 6, 7}
 PLAYOFF_LEVELS = {"ef", "qf", "sf", "f"}
 TBA_API = "https://www.thebluealliance.com/api/v3"
 _tba_cache, _tba_lock = {"at": 0, "data": None}, Lock()
+_display_lock = Lock()
 _tba_missing_logged = False
 
 def team_key():
@@ -198,6 +202,16 @@ def tba_get(session, path):
     response = session.get(TBA_API + path, timeout=20)
     response.raise_for_status()
     return response.json()
+
+def tba_fetch(path):
+    """Each call uses its own session so record requests can run together."""
+    session = requests.Session()
+    session.headers.update({
+        "Accept": "application/json",
+        "User-Agent": "FRC9605-Website/1.0",
+        "X-TBA-Auth-Key": os.getenv("TBA_AUTH_KEY", "").strip(),
+    })
+    return tba_get(session, path)
 
 def match_side(match, team):
     alliances = match.get("alliances") or {}
@@ -315,17 +329,18 @@ def summarize_matches(matches, official_keys, team):
 
 def build_record():
     team = team_key()
-    auth = os.getenv("TBA_AUTH_KEY", "").strip()
-    session = requests.Session()
-    session.headers.update({
-        "Accept": "application/json",
-        "User-Agent": "FRC9605-Website/1.0",
-        "X-TBA-Auth-Key": auth,
-    })
-    years = tba_get(session, f"/team/{team}/years_participated")
-    events = tba_get(session, f"/team/{team}/events")
-    if not isinstance(years, list) or not isinstance(events, list):
-        raise ValueError("Unexpected Blue Alliance payload")
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        years_job = pool.submit(tba_fetch, f"/team/{team}/years_participated")
+        events_job = pool.submit(tba_fetch, f"/team/{team}/events")
+        years = years_job.result()
+        events = events_job.result()
+        if not isinstance(years, list) or not isinstance(events, list):
+            raise ValueError("Unexpected Blue Alliance payload")
+        match_jobs = [
+            pool.submit(tba_fetch, f"/team/{team}/matches/{int(year)}/simple")
+            for year in years
+        ]
+        match_lists = [job.result() for job in match_jobs]
     official = {
         event.get("key")
         for event in events
@@ -334,8 +349,7 @@ def build_record():
         and event.get("event_type") in OFFICIAL_EVENT_TYPES
     }
     matches = []
-    for year in years:
-        payload = tba_get(session, f"/team/{team}/matches/{int(year)}/simple")
+    for payload in match_lists:
         if not isinstance(payload, list):
             raise ValueError("Unexpected Blue Alliance match list")
         matches.extend(payload)
@@ -376,21 +390,41 @@ AWARDS = [
     },
 ]
 
+def card_display_path(filename):
+    """Small WebP used by the scroller. The original PNG stays on the volume."""
+    safe = safe_image_name(filename)
+    source = data_root() / "cards" / safe if safe else None
+    if source is None or not source.is_file():
+        return None
+    dest = data_root() / "card-display" / f"{Path(safe).stem}.webp"
+    if dest.is_file() and dest.stat().st_mtime >= source.stat().st_mtime:
+        return dest
+    with _display_lock:
+        if dest.is_file() and dest.stat().st_mtime >= source.stat().st_mtime:
+            return dest
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        temporary = dest.with_suffix(".tmp")
+        with Image.open(source) as opened:
+            image = opened.convert("RGB")
+            image.thumbnail((240, 336), Image.Resampling.LANCZOS)
+            image.save(temporary, "WEBP", quality=68, method=1)
+        temporary.replace(dest)
+    return dest
+
 @app.get("/")
 def home():
-    cards = [
-        {
-            "src": url_for("drive_file", collection="cards", filename=name),
+    cards = []
+    for name in list_images("cards"):
+        source = data_root() / "cards" / name
+        cards.append({
+            "src": url_for("card_display", filename=name, v=int(source.stat().st_mtime)),
             "alt": f"Trading card, {name.rsplit('.', 1)[0]}",
-        }
-        for name in list_images("cards")
-    ]
+        })
     return render_template(
         "index.html",
         hcb_url=HCB_URL,
         cards=cards,
         gallery=list_images("gallery"),
-        record=cached_record(),
         tba_url=tba_team_url(),
         awards=AWARDS,
     )
@@ -407,7 +441,16 @@ def drive_file(collection, filename):
     folder = data_root() / collection
     if not safe or not (folder / safe).is_file():
         abort(404)
-    return send_from_directory(folder, safe)
+    return send_from_directory(folder, safe, max_age=60 * 60 * 24 * 7)
+
+@app.get("/cards/display/<filename>")
+def card_display(filename):
+    dest = card_display_path(filename)
+    if dest is None:
+        abort(404)
+    response = send_from_directory(dest.parent, dest.name, mimetype="image/webp")
+    response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return response
 
 @app.get("/api/record")
 def record():

@@ -8,7 +8,8 @@
 <link rel="icon" href="{{ url_for('static', filename='images/frc9605.png') }}" type="image/png">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/frc9605.png') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap"></noscript>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=8">
 </head>
 <body>
@@ -80,19 +81,16 @@
 <section class="section record" id="record">
  <div class="kicker">THE RECORD <span>05 — THE BLUE ALLIANCE</span></div>
  <div class="section-head"><h2>How the matches<br><em>have gone.</em></h2><p>Win rates, events, and the teams we've played, counted from The Blue Alliance.</p></div>
- {% if record %}
- <div class="record-grid">
-  <article><span>Qual win rate</span><b>{{ record.qual.rate }}</b><small>{{ record.qual.record }}</small></article>
-  <article><span>Playoff win rate</span><b>{{ record.playoff.rate }}</b><small>{{ record.playoff.record }}</small></article>
-  <article><span>Overall win rate</span><b>{{ record.overall.rate }}</b><small>{{ record.overall.record }}</small></article>
-  <article class="count"><span>Total events</span><b>{{ record.events }}</b><small>Played</small></article>
-  <article class="count"><span>Total matches</span><b>{{ record.matches }}</b><small>Played</small></article>
-  <article class="count"><span>Unique teams seen</span><b>{{ record.teams_seen }}</b><small>Partners and opponents</small></article>
-  <article class="count"><span>Longest win streak</span><b>{{ record.streak }}</b><small>{% if record.streak == 1 %}Match{% else %}Matches{% endif %}</small></article>
+ <div class="record-grid" id="record-grid">
+  <article><span>Qual win rate</span><b id="qual-rate">…</b><small id="qual-record"></small></article>
+  <article><span>Playoff win rate</span><b id="playoff-rate">…</b><small id="playoff-record"></small></article>
+  <article><span>Overall win rate</span><b id="overall-rate">…</b><small id="overall-record"></small></article>
+  <article class="count"><span>Total events</span><b id="event-count">…</b><small>Played</small></article>
+  <article class="count"><span>Total matches</span><b id="match-count">…</b><small>Played</small></article>
+  <article class="count"><span>Unique teams seen</span><b id="teams-seen">…</b><small>Partners and opponents</small></article>
+  <article class="count"><span>Longest win streak</span><b id="streak">…</b><small id="streak-label">Matches</small></article>
  </div>
- {% else %}
- <p class="record-empty">The Blue Alliance record isn't available right now.</p>
- {% endif %}
+ <p class="record-empty" id="record-empty" hidden>The Blue Alliance record isn't available right now.</p>
  <a class="inline-link" href="{{ tba_url }}" target="_blank" rel="noopener">Team 9605 on The Blue Alliance ↗</a>
 </section>
 
@@ -145,5 +143,5 @@
 <section class="cta"><div class="section cta-inner"><div class="cta-mark">9605</div><div><small>HACK CLUB BANK</small><h2>Want to help<br><em>the team?</em></h2><p>Donations go to the Creek Commanders through Hack Club Bank.</p><a class="btn orange" href="{{ url_for('donate') }}" target="_blank" rel="noopener">Donate ↗</a></div></div></section>
 </main>
 <footer><div class="footer-top"><a class="brand" href="#home"><img src="{{ url_for('static', filename='images/frc9605.png') }}" alt=""><span><b>CREEK COMMANDERS</b><small>FRC TEAM 9605</small></span></a><div class="footer-links"><a href="#about">About</a><a href="#first">FIRST</a><a href="#cards">FRC TCG</a><a href="#gallery">Photos</a><a href="#record">Record</a><a href="#timeline">Seasons</a><a href="#awards">Awards</a><a href="#finances">Finances</a><a href="#sponsors">Sponsors</a></div><a class="footer-donate" href="{{ url_for('donate') }}" target="_blank" rel="noopener">DONATE ↗</a></div><div class="footer-bottom"><span>© <span id="year"></span> Creek Commanders Robotics · FRC Team 9605 · West Wilkes High School</span><span><a href="https://frc-events.firstinspires.org/team/9605" target="_blank" rel="noopener">FIRST team page ↗</a></span></div></footer>
-<script src="{{ url_for('static', filename='js/main.js') }}?v=6"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}?v=7"></script>
 </body></html>

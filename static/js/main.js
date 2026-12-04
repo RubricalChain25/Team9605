@@ -42,22 +42,18 @@ if(marquee){
   if(!source)return;
   const base=source.cloneNode(true);
   track.replaceChildren(base);
-  if(reduce.matches){
-   track.style.animation="none";
-   return;
-  }
-  let guard=0;
-  const first=()=>base.querySelector(".card-row");
-  while(first()&&first().scrollWidth<marquee.clientWidth&&guard<8){
-   base.querySelectorAll(".card-row").forEach(line=>{
-    [...line.children].forEach(card=>line.appendChild(card.cloneNode(true)));
-   });
-   guard++;
-  }
+  track.style.animation="none";
+  if(reduce.matches)return;
+  const row=base.querySelector(".card-row");
+  const card=row&&row.querySelector("img");
+  const cardWidth=card?card.offsetWidth:0;
+  // A second copy keeps the loop seamless. Skip it when it would share the screen with the first.
+  if(!row||row.scrollWidth<marquee.clientWidth+cardWidth)return;
   const copy=base.cloneNode(true);
   copy.setAttribute("aria-hidden","true");
   copy.querySelectorAll("img").forEach(img=>{img.alt="";});
   track.appendChild(copy);
+  track.style.animation="";
   track.style.animationDuration=`${Math.max(20,track.scrollWidth/2/70)}s`;
  };
  marquee.addEventListener("contextmenu",event=>event.preventDefault());

@@ -65,18 +65,13 @@ def list_images(collection):
     return sorted(names, key=str.lower)
 
 def card_rows(names, count=3):
-    """Split cards into equal rows so the brick layout can loop without a gap."""
+    """Split cards across rows. A card is listed once."""
     if not names:
         return []
     rows = [[] for _ in range(count)]
     for index, name in enumerate(names):
         rows[index % count].append(name)
-    width = max(len(row) for row in rows)
-    for row in rows:
-        originals = list(row)
-        while len(row) < width:
-            row.append(originals[len(row) % len(originals)])
-    return rows
+    return [row for row in rows if row]
 
 ensure_collections()
 

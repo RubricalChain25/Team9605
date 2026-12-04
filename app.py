@@ -6,7 +6,7 @@ from threading import Lock
 
 import requests
 from dotenv import load_dotenv
-from flask import Flask, abort, jsonify, redirect, render_template, send_from_directory
+from flask import Flask, abort, jsonify, redirect, render_template, send_from_directory, url_for
 
 load_dotenv()
 app = Flask(__name__)
@@ -71,15 +71,6 @@ def list_images(collection):
             continue
         kept.append(name)
     return sorted(kept, key=str.lower)
-
-def card_rows(names, count=3):
-    """Split cards across rows. A card is listed once."""
-    if not names:
-        return []
-    rows = [[] for _ in range(count)]
-    for index, name in enumerate(names):
-        rows[index % count].append(name)
-    return [row for row in rows if row]
 
 ensure_collections()
 
@@ -387,11 +378,17 @@ AWARDS = [
 
 @app.get("/")
 def home():
+    cards = [
+        {
+            "src": url_for("drive_file", collection="cards", filename=name),
+            "alt": f"Trading card, {name.rsplit('.', 1)[0]}",
+        }
+        for name in list_images("cards")
+    ]
     return render_template(
         "index.html",
         hcb_url=HCB_URL,
-        cards=list_images("cards"),
-        card_rows=card_rows(list_images("cards")),
+        cards=cards,
         gallery=list_images("gallery"),
         record=cached_record(),
         tba_url=tba_team_url(),

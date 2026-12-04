@@ -33,32 +33,161 @@ nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{nav.classLi
 document.getElementById("year").textContent=new Date().getFullYear();
 refreshFinance();setInterval(refreshFinance,5*60*1000);
 
+const catalogNode=document.getElementById("card-catalog");
 const marquee=document.querySelector(".card-marquee");
-if(marquee){
- const track=marquee.querySelector(".card-track");
- const source=track.querySelector(".card-set");
+if(catalogNode&&marquee){
+ const catalog=JSON.parse(catalogNode.textContent||"[]");
+ const rows=[...marquee.querySelectorAll(".card-row")];
  const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
- const fill=()=>{
-  if(!source)return;
-  const base=source.cloneNode(true);
-  track.replaceChildren(base);
-  track.style.animation="none";
-  if(reduce.matches)return;
-  const row=base.querySelector(".card-row");
-  const card=row&&row.querySelector("img");
-  const cardWidth=card?card.offsetWidth:0;
-  // A second copy keeps the loop seamless. Skip it when it would share the screen with the first.
-  if(!row||row.scrollWidth<marquee.clientWidth+cardWidth)return;
-  const copy=base.cloneNode(true);
-  copy.setAttribute("aria-hidden","true");
-  copy.querySelectorAll("img").forEach(img=>{img.alt="";});
-  track.appendChild(copy);
-  track.style.animation="";
-  track.style.animationDuration=`${Math.max(20,track.scrollWidth/2/70)}s`;
+ const speed=70;
+ let cardW=120;
+ let offset=0;
+ let last=0;
+ let running=false;
+ let built=false;
+ let resizeTimer=0;
+ const shown=new Set();
+ let deck=[];
+ let discard=[];
+ const shuffle=list=>{
+  const copy=list.slice();
+  for(let i=copy.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [copy[i],copy[j]]=[copy[j],copy[i]];
+  }
+  return copy;
+ };
+ const measure=()=>{
+  const value=parseFloat(getComputedStyle(marquee).getPropertyValue("--card-w"));
+  cardW=Number.isFinite(value)&&value>0?value:120;
+ };
+ const draw=()=>{
+  while(true){
+   if(!deck.length){
+    deck=shuffle(discard.filter(card=>!shown.has(card.src)));
+    discard=[];
+   }
+   if(!deck.length)return null;
+   const card=deck.pop();
+   if(shown.has(card.src))continue;
+   shown.add(card.src);
+   return card;
+  }
+ };
+ const release=card=>{
+  shown.delete(card.src);
+  discard.push(card);
+ };
+ const unload=figure=>{
+  const img=figure.querySelector("img");
+  if(img){
+   img.removeAttribute("src");
+   img.alt="";
+  }
+  figure.remove();
+ };
+ const makeFigure=card=>{
+  const figure=document.createElement("figure");
+  const img=document.createElement("img");
+  img.alt=card.alt;
+  img.draggable=false;
+  img.decoding="async";
+  img.src=card.src;
+  figure.appendChild(img);
+  figure._card=card;
+  return figure;
+ };
+ const paint=()=>{
+  rows.forEach((row,index)=>{
+   const shift=offset+(index===1?cardW/2:0);
+   row.style.transform=`translate3d(${-shift}px,0,0)`;
+  });
+ };
+ const rowCount=()=>{
+  measure();
+  const view=marquee.clientWidth||window.innerWidth;
+  const minimum=Math.ceil(view/cardW)+1;
+  const preferred=minimum+1;
+  const fits=count=>count*3+1<=catalog.length;
+  if(fits(preferred))return preferred;
+  if(fits(minimum))return minimum;
+  return Math.max(1,Math.floor((catalog.length-1)/3));
+ };
+ const clear=()=>{
+  rows.forEach(row=>{
+   [...row.children].forEach(figure=>{
+    if(figure._card)release(figure._card);
+    unload(figure);
+   });
+  });
+  deck=[];
+  discard=[];
+  shown.clear();
+  offset=0;
+ };
+ const build=()=>{
+  clear();
+  built=true;
+  deck=shuffle(catalog);
+  const count=rowCount();
+  [count,count+1,count].forEach((total,index)=>{
+   for(let i=0;i<total;i++){
+    const card=draw();
+    if(!card)break;
+    rows[index].appendChild(makeFigure(card));
+   }
+  });
+  paint();
+ };
+ const recycle=()=>{
+  while(offset>=cardW){
+   offset-=cardW;
+   rows.forEach(row=>{
+    const first=row.firstElementChild;
+    if(!first||!first._card)return;
+    release(first._card);
+    unload(first);
+    const card=draw();
+    if(card)row.appendChild(makeFigure(card));
+   });
+  }
+ };
+ const frame=now=>{
+  if(!running)return;
+  if(!last)last=now;
+  const dt=Math.min(0.05,(now-last)/1000);
+  last=now;
+  offset+=speed*dt;
+  recycle();
+  paint();
+  requestAnimationFrame(frame);
+ };
+ const stop=()=>{
+  running=false;
+  last=0;
+  clear();
+  built=false;
+ };
+ const start=()=>{
+  if(!catalog.length)return;
+  build();
+  if(reduce.matches||running)return;
+  running=true;
+  last=0;
+  requestAnimationFrame(frame);
  };
  marquee.addEventListener("contextmenu",event=>event.preventDefault());
  marquee.addEventListener("dragstart",event=>event.preventDefault());
- if(document.readyState==="complete")fill();
- else window.addEventListener("load",fill);
- window.addEventListener("resize",fill);
+ window.addEventListener("resize",()=>{
+  if(!built)return;
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(build,150);
+ });
+ const watch=new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{
+   if(entry.isIntersecting)start();
+   else stop();
+  });
+ },{rootMargin:"400px 0px"});
+ watch.observe(marquee);
 }

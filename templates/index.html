@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/frc9605.png') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=7">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=8">
 </head>
 <body>
 <header class="header">
@@ -51,20 +51,13 @@
 <section class="section cards" id="cards">
  <div class="kicker">TRADING CARDS <span>03 — THE SET</span></div>
  <div class="section-head"><h2>Cards the<br><em>team made.</em></h2><p>FIRST North Carolina trading cards, printed by the team.</p></div>
- {% if card_rows %}
+ {% if cards %}
  <div class="card-marquee">
-  <div class="card-track">
-   <div class="card-set">
-    {% for row in card_rows %}
-    <div class="card-row{% if loop.index == 2 %} is-offset{% endif %}">
-     {% for name in row %}
-     <figure><img src="{{ url_for('drive_file', collection='cards', filename=name) }}" alt="Trading card, {{ name.rsplit('.', 1)[0] }}" draggable="false"></figure>
-     {% endfor %}
-    </div>
-    {% endfor %}
-   </div>
-  </div>
+  <div class="card-row"></div>
+  <div class="card-row"></div>
+  <div class="card-row"></div>
  </div>
+ <script type="application/json" id="card-catalog">{{ cards|tojson }}</script>
  {% else %}
  <p class="cards-empty">No cards yet.</p>
  {% endif %}
@@ -76,7 +69,7 @@
  {% if gallery %}
  <div class="photo-grid">
   {% for name in gallery %}
-  <figure><a href="{{ url_for('drive_file', collection='gallery', filename=name) }}" target="_blank" rel="noopener"><img src="{{ url_for('drive_file', collection='gallery', filename=name) }}" alt="{{ name.rsplit('.', 1)[0].replace('-', ' ').replace('_', ' ') }}"></a></figure>
+  <figure><a href="{{ url_for('drive_file', collection='gallery', filename=name) }}" target="_blank" rel="noopener"><img src="{{ url_for('drive_file', collection='gallery', filename=name) }}" alt="{{ name.rsplit('.', 1)[0].replace('-', ' ').replace('_', ' ') }}" loading="lazy" decoding="async"></a></figure>
   {% endfor %}
  </div>
  {% else %}
@@ -152,5 +145,5 @@
 <section class="cta"><div class="section cta-inner"><div class="cta-mark">9605</div><div><small>HACK CLUB BANK</small><h2>Want to help<br><em>the team?</em></h2><p>Donations go to the Creek Commanders through Hack Club Bank.</p><a class="btn orange" href="{{ url_for('donate') }}" target="_blank" rel="noopener">Donate ↗</a></div></div></section>
 </main>
 <footer><div class="footer-top"><a class="brand" href="#home"><img src="{{ url_for('static', filename='images/frc9605.png') }}" alt=""><span><b>CREEK COMMANDERS</b><small>FRC TEAM 9605</small></span></a><div class="footer-links"><a href="#about">About</a><a href="#first">FIRST</a><a href="#cards">FRC TCG</a><a href="#gallery">Photos</a><a href="#record">Record</a><a href="#timeline">Seasons</a><a href="#awards">Awards</a><a href="#finances">Finances</a><a href="#sponsors">Sponsors</a></div><a class="footer-donate" href="{{ url_for('donate') }}" target="_blank" rel="noopener">DONATE ↗</a></div><div class="footer-bottom"><span>© <span id="year"></span> Creek Commanders Robotics · FRC Team 9605 · West Wilkes High School</span><span><a href="https://frc-events.firstinspires.org/team/9605" target="_blank" rel="noopener">FIRST team page ↗</a></span></div></footer>
-<script src="{{ url_for('static', filename='js/main.js') }}?v=5"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}?v=6"></script>
 </body></html>

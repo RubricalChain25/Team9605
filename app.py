@@ -64,6 +64,20 @@ def list_images(collection):
             names.append(path.name)
     return sorted(names, key=str.lower)
 
+def card_rows(names, count=3):
+    """Split cards into equal rows so the brick layout can loop without a gap."""
+    if not names:
+        return []
+    rows = [[] for _ in range(count)]
+    for index, name in enumerate(names):
+        rows[index % count].append(name)
+    width = max(len(row) for row in rows)
+    for row in rows:
+        originals = list(row)
+        while len(row) < width:
+            row.append(originals[len(row) % len(originals)])
+    return rows
+
 ensure_collections()
 
 HCB_SLUG = os.getenv("HCB_ORG_SLUG", "creek-commanders-robotics")
@@ -374,6 +388,7 @@ def home():
         "index.html",
         hcb_url=HCB_URL,
         cards=list_images("cards"),
+        card_rows=card_rows(list_images("cards")),
         gallery=list_images("gallery"),
         record=cached_record(),
         tba_url=tba_team_url(),
